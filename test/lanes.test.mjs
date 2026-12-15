@@ -31,6 +31,32 @@ test('merge chain marks steps still waiting for a decision', () => {
   assert.equal(merge[1].branch, 'web:feat/payment-form');
 });
 
+test('a merged branch is done, an open MR stays todo, and an open wait stays waiting', () => {
+  const epic = {
+    id: 'shop', goal: 'Shipped',
+    tasks: [
+      { id: 'API-7', title: 'API', role: 'main', steps: [{ id: 's', title: 'Ship', state: 'done' }], branches: [{ repo: 'api', name: 'feat/orders' }] },
+      { id: 'WEB-8', title: 'Web', role: 'main', steps: [{ id: 's', title: 'Ship', state: 'done' }], branches: [{ repo: 'web', name: 'feat/pay' }] },
+    ],
+    waiting: [{ id: 'migration', title: 'Apply migration', task: 'API-7' }],
+    mergeOrder: [
+      { id: 'm1', text: 'api', branch: 'api:feat/orders' },
+      { id: 'm2', text: 'web', branch: 'web:feat/pay' },
+      { id: 'm3', text: 'Migration', waiting: 'migration' },
+    ],
+    facts: {
+      'api:feat/orders': { mr: { state: 'merged' } },
+      'web:feat/pay': { mr: { state: 'opened' } },
+    },
+  };
+  const merge = buildLanes(epic).merge;
+  assert.deepEqual(merge.map((m) => m.state), ['done', 'todo', 'waiting']);
+  const cells = layoutMap({ lanes: [], merge, goal: epic.goal, here: [] }).rows.find((r) => r.kind === 'merge').cells;
+  assert.deepEqual(cells.map((c) => c.state), ['done', 'todo', 'waiting']);
+  const card = buildOverview(epic).nodes.find((n) => n.kind === 'merge');
+  assert.deepEqual(card.progress, { done: 1, total: 3 });
+});
+
 test('here lists active steps across lanes', () => {
   assert.deepEqual(buildLanes(sampleEpic()).here, [{ task: 'WEB-8', step: 's3', title: 'Wire the API' }]);
 });

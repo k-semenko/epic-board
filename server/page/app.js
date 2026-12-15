@@ -369,8 +369,9 @@ function cardBody(n) {
     return `<div class="ov-top">${icon('flag')}<span class="ov-kind">${esc(t('card.goal'))}</span></div><div class="ov-title ov-goal-text">${esc(n.title)}</div>`;
   }
   if (n.kind === 'merge') {
+    const pct = n.progress.total ? Math.round((n.progress.done / n.progress.total) * 100) : 0;
     const wait = n.waiting ? `<div class="ov-line warn">${icon('clock')}<span>${esc(n.current.join(', '))}</span></div>` : '';
-    return `<div class="ov-top">${icon('merge')}<span class="ov-kind">${esc(t('card.merge'))}</span></div><div class="ov-title">${esc(t('card.mergeSteps', { n: n.progress.total }))}</div>${wait}`;
+    return `<div class="ov-top">${icon('merge')}<span class="ov-kind">${esc(t('card.merge'))}</span></div><div class="ov-title">${esc(t('card.mergeSteps', { n: n.progress.total }))}</div><div class="ov-progress"><span class="bar"><i style="width:${pct}%"></i></span><span class="mono">${n.progress.done}/${n.progress.total}</span></div>${wait}`;
   }
   const pct = n.progress.total ? Math.round((n.progress.done / n.progress.total) * 100) : 0;
   const allDone = n.progress.total && n.progress.done === n.progress.total;
@@ -667,7 +668,7 @@ function renderDetail(map, open) {
   const { incoming, outgoing } = linksOf(map, open);
   const list = (items, empty) => (items.length ? `<ul class="links">${items.join('')}</ul>` : `<p class="muted">${esc(empty)}</p>`);
   const links = `<div class="detail-links"><div><h4>${esc(t('detail.dependsOn'))}</h4>${list(incoming, t('detail.noIn'))}</div><div><h4>${esc(t('detail.leadsTo'))}</h4>${list(outgoing, t('detail.noOut'))}</div></div>`;
-  const steps = lane ? lane.steps : map.merge.map((m) => ({ id: `m${m.n}`, title: `${m.n}. ${m.text}`, state: m.waiting ? 'waiting' : 'todo', note: m.branch, deps: [] }));
+  const steps = lane ? lane.steps : map.merge.map((m) => ({ id: `m${m.n}`, title: `${m.n}. ${m.text}`, state: m.state ?? (m.waiting ? 'waiting' : 'todo'), note: m.branch, deps: [] }));
   // Merge uses the same right-hand card as a task step (Depends on / Leads to), not a strip under the title.
   const below = lane
     ? stepSplit(lane, links)
