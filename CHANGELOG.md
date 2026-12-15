@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-15
+
+### Fixed
+
+- A merge step whose branch is already merged shows as done on the Merge strip and in the ready count on the Merge card.
+
 ## [0.15.0] - 2026-11-12
 
 ### Added
