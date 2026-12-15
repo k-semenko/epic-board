@@ -34,16 +34,16 @@ export function buildLanes(epic) {
 
   const waitingIds = new Set((epic.waiting || []).filter((w) => !w.doneAt).map((w) => w.id));
   const lanes = tasks.filter((t) => t.role !== 'side').map(lane);
+  // An open wait stays waiting even when its branch is already merged.
+  const mergeState = (m, waiting) => (waiting ? 'waiting' : epic.facts?.[m.branch]?.mr?.state === 'merged' ? 'done' : 'todo');
   return {
     goal: epic.goal || epic.title,
     lanes,
     side: tasks.filter((t) => t.role === 'side').map(lane),
-    merge: (epic.mergeOrder || []).map((m, i) => ({
-      n: i + 1,
-      text: m.text,
-      branch: m.branch ?? null,
-      waiting: Boolean(m.waiting && waitingIds.has(m.waiting)),
-    })),
+    merge: (epic.mergeOrder || []).map((m, i) => {
+      const waiting = Boolean(m.waiting && waitingIds.has(m.waiting));
+      return { n: i + 1, text: m.text, branch: m.branch ?? null, waiting, state: mergeState(m, waiting) };
+    }),
     here: lanes.flatMap((l) => l.steps.filter((s) => s.state === 'active').map((s) => ({ task: l.id, step: s.id, title: s.title }))),
   };
 }
@@ -91,7 +91,7 @@ export function layoutMap(map) {
   let tail = null;
   if (map.merge.length) {
     const start = Math.max(-1, ...(merged.length ? merged : rows).map(lastCol)) + 1;
-    const mergeRow = { kind: 'merge', id: MERGE_ID, title: 'merge', cells: map.merge.map((m, i) => ({ ...m, id: `m${m.n}`, title: m.text, state: m.waiting ? 'waiting' : 'todo', col: start + i })) };
+    const mergeRow = { kind: 'merge', id: MERGE_ID, title: 'merge', cells: map.merge.map((m, i) => ({ ...m, id: `m${m.n}`, title: m.text, state: m.state ?? (m.waiting ? 'waiting' : 'todo'), col: start + i })) };
     mergeRow.cells.forEach((cell, i) => {
       if (i > 0) edges.push({ from: { row: MERGE_ID, col: mergeRow.cells[i - 1].col }, to: { row: MERGE_ID, col: cell.col }, label: null });
     });
@@ -224,7 +224,7 @@ export function buildOverview(epic) {
     const start = Math.max(-1, ...nodes.filter((n) => merged.includes(n.id)).map((n) => n.col), merged.length ? -1 : lastTaskCol) + 1;
     nodes.push({
       id: MERGE_ID, kind: 'merge', title: 'merge', col: start,
-      progress: { done: 0, total: map.merge.length },
+      progress: { done: map.merge.filter((m) => m.state === 'done').length, total: map.merge.length },
       current: map.merge.filter((m) => m.waiting).map((m) => m.text),
       waiting: map.merge.filter((m) => m.waiting).length,
     });
